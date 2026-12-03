@@ -5,7 +5,10 @@
 #' rank-transformed segments) and split when its permutation-calibrated p-value is below the threshold; the search then
 #' continues within the new segments.
 #'
-#' @param X matrix, genes by cells, cells ordered by pseudotime, e.g. raw counts.
+#' A change in mean expression alone can also look like a covariance change. We recommend removing mean changes first
+#' with [center_segments()], using segments from any mean change-point method.
+#'
+#' @param X matrix, genes by cells, cells ordered by pseudotime. Raw counts, or the output of [center_segments()].
 #'   Values are truncated to integers before ranking, so other non-count input should be scaled up first.
 #' @param nperm number of permutations
 #' @param siglvl significance level, default is 0.05

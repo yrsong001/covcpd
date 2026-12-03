@@ -24,6 +24,7 @@ Imports:
     mvtnorm,
     matrixcalc
 Suggests:
+    ecp,
     knitr,
     rmarkdown
 VignetteBuilder: knitr

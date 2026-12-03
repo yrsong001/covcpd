@@ -50,8 +50,6 @@ apart set per candidate point. `siglvl` significance level. `nperm`
 number of permutations when learning the Gumbel distribution parameters.
 `ncores` number of cores for the permutations (the result does not depend on it).
 
-<!--The following example will take around 4 mins.-->
-
 ``` r
 library(covcpd)
 ## basic example code
@@ -70,21 +68,25 @@ y = rbind(count1$count,
           count2$count)
 
 # Run covcpd
-t1 = proc.time()
 result = covcpd(X = t(y), k=50, maxseg = 3, search_by = NULL, siglvl = 0.05, nperm = 1000)
-t2 = proc.time()
-
-# result
 result$cps
-
-t2-t1
-
-# > result$cps
-# [1]   1  47 100
-# > t2-t1
-# user  system elapsed 
-# 1405.11  102.25 1568.05 
 ```
 
-Simulation and Real data analysis R code can be found at the R folder on
-github.
+## Recommended: remove mean changes first
+
+covcpd looks for changes in gene-gene covariance. A change in mean expression alone can also
+look like a covariance change, so we recommend removing mean changes before running covcpd:
+find mean change points with any method (for example `ecp::e.divisive`), re-score each gene
+within each segment with `center_segments()`, and run covcpd on the result. Any segmentation
+can be used.
+
+``` r
+seg = ecp::e.divisive(y, alpha = 1)$estimates   # mean change points; any method can be used
+Xc = center_segments(t(y), seg, seed = 1)        # or give one segment label per cell
+set.seed(2)
+result = covcpd(X = Xc, k=50, maxseg = 3, nperm = 1000)
+result$cps
+```
+
+Simulation and Real data analysis R code of the original paper can be found at the R folder on
+github (written for the original version of covcpd).

@@ -16,7 +16,7 @@ covcpd(
 )
 }
 \arguments{
-\item{X}{matrix, genes by cells, cells ordered by pseudotime, e.g. raw counts.
+\item{X}{matrix, genes by cells, cells ordered by pseudotime. Raw counts, or the output of \code{\link[=center_segments]{center_segments()}}.
 Values are truncated to integers before ranking, so other non-count input should be scaled up first.}
 
 \item{nperm}{number of permutations}
@@ -53,4 +53,8 @@ Splits cells ordered by pseudotime into segments with different gene-gene covari
 searched for the split with the strongest covariance difference (Cai, Liu and Xia two-sample statistic on
 rank-transformed segments) and split when its permutation-calibrated p-value is below the threshold; the search then
 continues within the new segments.
+}
+\details{
+A change in mean expression alone can also look like a covariance change. We recommend removing mean changes first
+with \code{\link[=center_segments]{center_segments()}}, using segments from any mean change-point method.
 }
