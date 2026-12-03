@@ -5,5 +5,6 @@
 
   ## usethis namespace: start
   #' @importFrom Rcpp sourceCpp
+  #' @importFrom stats aggregate lm median predict quantile var
   ## usethis namespace: end
   NULL

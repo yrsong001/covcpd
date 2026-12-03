@@ -18,6 +18,8 @@ covcpd (Covariance Structure Change Point Detection), which
 hierarchically partitions single-cell samples into homogeneous network
 groups by utilizing a covariance equality testing statistic.
 
+Developed by Meichen Dong and Yiran Song.
+
 <figure>
 <img src="vignettes/covcpd_F1.png" style="width:80.0%" alt="Overview" />
 <figcaption aria-hidden="true">Overview</figcaption>
@@ -31,7 +33,7 @@ You can install the development version of covcpd like so:
 if (!require("devtools")) {
   install.packages("devtools")
 }
-devtools::install_github("meichendong/covcpd")
+devtools::install_github("yrsong001/covcpd")
 ```
 
 ## Example

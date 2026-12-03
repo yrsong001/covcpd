@@ -1,20 +1,29 @@
 Package: covcpd
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"),
-           comment = c(ORCID = "YOUR-ORCID-ID"))
-Description: What the package does (one paragraph).
+Title: Covariance Structure Change Point Detection for Single-Cell Data
+Version: 0.1.0
+Authors@R: c(
+    person("Meichen", "Dong", role = "aut"),
+    person("Yiran", "Song", email = "yrsong001@users.noreply.github.com", role = c("aut", "cre")))
+Description: Finds change points in the gene-gene covariance structure of
+    single cells ordered by pseudotime. Cells are split hierarchically with a
+    two-sample covariance test whose null distribution is calibrated by
+    permutation.
 License: Apache License (>= 2)
+URL: https://github.com/yrsong001/covcpd
+BugReports: https://github.com/yrsong001/covcpd/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.1
-LinkingTo: 
+RoxygenNote: 7.3.2
+LinkingTo:
     Rcpp,
     RcppArmadillo
-Imports: 
-    Rcpp
-Suggests: 
+Imports:
+    Rcpp,
+    stats,
+    evd,
+    mvtnorm,
+    matrixcalc
+Suggests:
     knitr,
     rmarkdown
 VignetteBuilder: knitr
