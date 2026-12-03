@@ -219,6 +219,7 @@ arma::mat getMatNPN(arma::mat input, int N)
 
 // =====================================================================
 // Revised covcpd (internal functions, called from R/covcpd_search.R).
+//  - The same transform (getMatNPN) is applied to every segment, both in the search and in every permuted segment.
 //  - Permutations are drawn up front (drawPerms), so they can be evaluated in blocks on several cores with the same
 //    result as on one core.
 // =====================================================================
@@ -236,7 +237,7 @@ arma::umat drawPerms(unsigned int n, unsigned int nperm){
 }
 
 // permutation statistics for the permutations given in perms (columns: statistic, t1, permutation index, end point);
-// the same statistics and row layout as CLXPermHier, which draws the permutations itself
+// each permuted segment is transformed with getMatNPN before the statistic, as the search transforms each segment
 // [[Rcpp::export]]
 arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband,
                            arma::umat perms, arma::uvec permindex){
@@ -252,8 +253,8 @@ arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned i
         t2 = t1 + minband + std::max((int) round((X.n_rows + start - t1 - minband )/nt2), 2) * s;
         if(t2 > X.n_rows-1){ t2 = X.n_rows-1; };
         const unsigned int r = s + i*(nt2+1) + j*searchx.size()*(nt2+1);
-        X1 = Xperm.rows(0 , t1 - start + 1);
-        X2 = Xperm.rows(t1 - start + 2 , t2 - start + 1);
+        X1 = Xperm.rows(0 , t1 - start + 1); X1 = getMatNPN(X1, X1.n_rows);
+        X2 = Xperm.rows(t1 - start + 2 , t2 - start + 1); X2 = getMatNPN(X2, X2.n_rows);
         stat_perm = testCov_cpp(X1, X2);
         statmat(r,0) = stat_perm[1];
         statmat(r,1) = t1+1; statmat(r,2) = permindex(j); statmat(r,3) = t2 + 1;
