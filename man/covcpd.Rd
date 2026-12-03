@@ -11,8 +11,7 @@ covcpd(
   k = 30,
   maxseg = NULL,
   verbose = T,
-  search_by = NULL,
-  learnMode = c("linear", "GAM")[1]
+  search_by = NULL
 )
 }
 \arguments{
@@ -29,8 +28,6 @@ covcpd(
 \item{verbose}{logical, whether to print out processing information. Default is TRUE.}
 
 \item{search_by}{the number of cells between two consecutive candidate change points.}
-
-\item{learnMode}{to learn the curve for Gumbel distribution parameters alpha and beta, we provide either "linear" or "GAM" method}
 }
 \value{
 cps: the estimated change points location.

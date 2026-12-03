@@ -7,7 +7,6 @@
 #' @param maxseg the maximum number of segments
 #' @param verbose logical, whether to print out processing information. Default is TRUE.
 #' @param search_by the number of cells between two consecutive candidate change points.
-#' @param learnMode to learn the curve for Gumbel distribution parameters alpha and beta, we provide either "linear" or "GAM" method 
 #' @return cps: the estimated change points location.
 #'         cps_order: the estimated change points location ordered by the order they were detected.
 #'         pvals: the p-values for the detected cps
@@ -17,7 +16,7 @@
 #' @export
 
 covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL, 
-                   verbose = T, search_by = NULL, learnMode = c("linear","GAM")[1]){
+                   verbose = T, search_by = NULL){
   n <- ncol(X)
   cp.1o = cp.1 <- c(1,n) # NULL SET FOR START
   pvec = NULL
@@ -65,13 +64,8 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
   dtx1$nratio2 = dtx1$nratio^2
   dtx1$n1n2sq = (dtx1$n1n2)^2
   
-  if (learnMode == "linear"){
-    lm1 = lm(mu ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
-    lm2 = lm(beta ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
-  } else if (learnMode == "GAM"){ 
-    gam1 = mgcv::gam(mu ~ s(nratio) + s(n1n2) + nratio*n1n2, data = dtx1) 
-    gam2 = mgcv::gam(beta ~ s(nratio) + s(n1n2) + nratio*n1n2, data = dtx1) 
-  }
+  lm1 = lm(mu ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
+  lm2 = lm(beta ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
   
   
   # ~~~~~~~~~~~~~~~ 2. learn p-threshold
@@ -84,15 +78,10 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
   learnp.perm$nratio = pmax(learnp.perm$V2, learnp.perm$V4-learnp.perm$V2)/pmin(learnp.perm$V2, learnp.perm$V4 - learnp.perm$V2)
   newdt = data.frame(nratio = learnp.perm$nratio, n1n2 = learnp.perm$V4)
   
-  if (learnMode == "linear"){
-    newdt$nratio2 = newdt$nratio^2
-    newdt$n1n2sq = (newdt$n1n2)^2
-    est_mu = predict(lm1, newdata = newdt)
-    est_beta = predict(lm2, newdata = newdt)
-  } else if (learnMode == "GAM"){
-    est_mu = mgcv::predict.gam(gam1, newdata = newdt)
-    est_beta = mgcv::predict.gam(gam2, newdata = newdt)
-  }
+  newdt$nratio2 = newdt$nratio^2
+  newdt$n1n2sq = (newdt$n1n2)^2
+  est_mu = predict(lm1, newdata = newdt)
+  est_beta = predict(lm2, newdata = newdt)
   
   learnp.perm$pgum = 1- evd::pgumbel(learnp.perm$V1, loc = est_mu, scale = est_beta)
   learnp_acrosst2 = aggregate(learnp.perm$pgum, list(t1 = learnp.perm$V2, permindex = learnp.perm$V3), min)
@@ -135,15 +124,10 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
             
             tmpdt = data.frame(nratio = nr, n1n2 = nrow(X1)+ nrow(X2))
             
-            if (learnMode == "linear"){
-              tmpdt$nratio2 = tmpdt$nratio^2
-              tmpdt$n1n2sq = (tmpdt$n1n2)^2
-              est_mu_tmp = predict(lm1, newdata = tmpdt)
-              est_beta_tmp = predict(lm2, newdata = tmpdt)
-            } else if (learnMode == "GAM"){
-              est_mu_tmp = mgcv::predict.gam(gam1, tmpdt)
-              est_beta_tmp = mgcv::predict.gam(gam1, tmpdt)
-            }
+            tmpdt$nratio2 = tmpdt$nratio^2
+            tmpdt$n1n2sq = (tmpdt$n1n2)^2
+            est_mu_tmp = predict(lm1, newdata = tmpdt)
+            est_beta_tmp = predict(lm2, newdata = tmpdt)
             pgum = 1- evd::pgumbel(stat0$CLX, loc = est_mu_tmp, scale = est_beta_tmp)
             pgums = rbind(pgums, c(pgum, stat0$pvalue, t2seq[tt]))
             mns = rbind(mns, c( stat0$CLX, est_mu_tmp))
@@ -182,15 +166,10 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
                 
                 tmpdt = data.frame(nratio = nr, n1n2 = nrow(X1)+ nrow(X2))
                 
-                if (learnMode == "linear"){
-                  tmpdt$nratio2 = tmpdt$nratio^2
-                  tmpdt$n1n2sq = (tmpdt$n1n2)^2
-                  est_mu_tmp = predict(lm1, newdata = tmpdt)
-                  est_beta_tmp = predict(lm2, newdata = tmpdt)
-                } else if (learnMode == "GAM"){
-                  est_mu_tmp = mgcv::predict.gam(gam1, tmpdt)
-                  est_beta_tmp = mgcv::predict.gam(gam1, tmpdt)
-                }
+                tmpdt$nratio2 = tmpdt$nratio^2
+                tmpdt$n1n2sq = (tmpdt$n1n2)^2
+                est_mu_tmp = predict(lm1, newdata = tmpdt)
+                est_beta_tmp = predict(lm2, newdata = tmpdt)
                 pgum = 1- evd::pgumbel(stat0$CLX, loc = est_mu_tmp, scale = est_beta_tmp)
                 pgums = rbind(pgums, c(pgum, stat0$pvalue, t2seq[tt]))
                 mns = rbind(mns, c( stat0$CLX, est_mu_tmp))
