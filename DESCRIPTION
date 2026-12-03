@@ -21,7 +21,6 @@ Imports:
     Rcpp,
     parallel,
     stats,
-    evd,
     mvtnorm,
     matrixcalc
 Suggests:

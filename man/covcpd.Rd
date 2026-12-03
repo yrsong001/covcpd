@@ -10,37 +10,47 @@ covcpd(
   siglvl = 0.05,
   k = 30,
   maxseg = NULL,
-  verbose = T,
+  verbose = TRUE,
   search_by = NULL,
   ncores = 1L
 )
 }
 \arguments{
-\item{X}{raw count matrix, genes by cells}
+\item{X}{matrix, genes by cells, cells ordered by pseudotime, e.g. raw counts.
+Values are truncated to integers before ranking, so other non-count input should be scaled up first.}
 
 \item{nperm}{number of permutations}
 
 \item{siglvl}{significance level, default is 0.05}
 
-\item{k}{the number of minimum cells in each segment, default is 30.}
+\item{k}{the minimum number of cells in each segment, default is 30.}
 
-\item{maxseg}{the maximum number of segments}
+\item{maxseg}{the maximum number of segments (default max(3, ceiling(ncol(X) / k))). If more intervals split in one
+round than allowed, the splits with the smallest p-values are kept.}
 
 \item{verbose}{logical, whether to print out processing information. Default is TRUE.}
 
-\item{search_by}{the number of cells between two consecutive candidate change points.}
+\item{search_by}{the number of cells between two consecutive candidate change points (default 2 for up to 500
+cells, 5 for up to 1000, ceiling(ncol(X) / 100) above). With search_by > 2 the best candidate is refined to the
+single cell; the decision uses the p-value on the candidate grid.}
 
 \item{ncores}{number of worker processes for the permutations (forked; 1 on Windows). The result does not depend on
 ncores.}
 }
 \value{
-cps: the estimated change points location.
-cps_order: the estimated change points location ordered by the order they were detected.
-pvals: the p-values for the detected cps
-candtau: candidate change point locations that were tested
-pthresh: p-value threshold learned by permutation
-minpdist: minimum p-value distribution learned by permuttaion.
+a list with
+cps: the estimated change point locations, including 1 and ncol(X).
+cps_order: the change points in the order they were detected.
+pvals: the minimum p-value of each searched interval.
+candtau: the best candidate split of each searched interval.
+pthresh: the p-value threshold learned by permutation.
+minpdist: the minimum p-values of the permutations, from which pthresh is taken.
+status: "ok", or "untestable" when the permutations leave too few testable gene pairs (then no change point is
+called and note gives the reason).
 }
 \description{
-covcpd: detect covariance-based change points for scRNA-seq data
+Splits cells ordered by pseudotime into segments with different gene-gene covariance structure. Each interval is
+searched for the split with the strongest covariance difference (Cai, Liu and Xia two-sample statistic on
+rank-transformed segments) and split when its permutation-calibrated p-value is below the threshold; the search then
+continues within the new segments.
 }
