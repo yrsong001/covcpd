@@ -1,6 +1,9 @@
 // [[Rcpp::plugins("cpp11")]]
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
+#include <algorithm>
+#include <vector>
+#include <cmath>
 
 using namespace Rcpp;
 using namespace arma;
@@ -184,54 +187,33 @@ double myQnorm(double mp){
   return out;
 }
 
+// Nonparanormal transform of each column (gene): dense ranks of the integer-truncated values, r/(N+1), qnorm, divided
+// by the column's sd. Same output as the first version of this function, computed faster: values are sorted once as
+// (value, row) pairs and qnorm(r/(N+1)) is computed once per rank and reused for every gene.
 // [[Rcpp::export]]
 arma::mat getMatNPN(arma::mat input, int N)
 {
-  arma::vec newX;
-  arma::vec tempCol(N);
-  for(int icol =0; icol< (int)input.n_cols; icol++){
-    newX = sort(input.col(icol));
-    std::map<int, int> ranks;
-
-    int rank = 1;
-    for(int index = 0; index < N; index++)
-    {
-      int element = newX[index];
-      // Update rank of element
-      if (ranks[element] == 0)
-      {
-        ranks[element] = rank;
-        rank++;
-      }
-    }
-    // Assign ranks to elements
-    tempCol = input.col(icol);
-    for(int index = 0; index < N; index++)
-    {
-      //int element = input.col(icol).row(index);
-      //input.col(icol).row(index) = ranks[input.col(icol).row(index)];
-      tempCol[index] = ranks[tempCol[index]];
-    }
-
-    arma::vec res(N);
-    for(int i = 0; i < N; i++) {
-      double mp = tempCol[i]/(N+1);
-      res[i] = myQnorm(mp);
+  std::vector<double> qcache(N + 2, 0.0);
+  std::vector<char> qhave(N + 2, 0);
+  std::vector<std::pair<int, int> > kv(N);   // (integer-truncated value, row)
+  arma::vec res(N);
+  for (int icol = 0; icol < (int)input.n_cols; icol++){
+    if (input.col(icol).has_nan()) { arma::vec tmp = sort(input.col(icol)); }   // NaN: same error as before (sort() rejects NaN)
+    const double* x = input.colptr(icol);
+    for (int i = 0; i < N; i++) { int key = x[i]; kv[i] = std::make_pair(key, i); }
+    std::sort(kv.begin(), kv.end());
+    int r = 0;
+    for (int k = 0; k < N; k++){
+      if (k == 0 || kv[k].first != kv[k - 1].first) r++;            // dense rank of the truncated value
+      if (!qhave[r]) { double rr = r; qcache[r] = myQnorm(rr / (N + 1)); qhave[r] = 1; }
+      res[kv[k].second] = qcache[r];
     }
     double msd = stddev(res);
-    for (int i =0; i<N; i++){
+    for (int i = 0; i < N; i++){
       res[i] = res[i] / msd;
     }
-
     input.col(icol) = res;
-
-    tempCol.clear();
-    ranks.clear();
-    res.clear();
   }
-
-
   return input;
-
 }
 
