@@ -110,6 +110,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// clxParts
+List clxParts(arma::mat X);
+RcppExport SEXP _covcpd_clxParts(SEXP XSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat >::type X(XSEXP);
+    rcpp_result_gen = Rcpp::wrap(clxParts(X));
+    return rcpp_result_gen;
+END_RCPP
+}
 // drawPerms
 arma::umat drawPerms(unsigned int n, unsigned int nperm);
 RcppExport SEXP _covcpd_drawPerms(SEXP nSEXP, SEXP npermSEXP) {
@@ -122,9 +133,46 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// CLXPermHierGiven
-arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband, arma::umat perms, arma::uvec permindex);
-RcppExport SEXP _covcpd_CLXPermHierGiven(SEXP XSEXP, SEXP searchxSEXP, SEXP startSEXP, SEXP nt2SEXP, SEXP minbandSEXP, SEXP permsSEXP, SEXP permindexSEXP) {
+// npnDegenerate
+arma::uvec npnDegenerate(arma::mat input);
+RcppExport SEXP _covcpd_npnDegenerate(SEXP inputSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat >::type input(inputSEXP);
+    rcpp_result_gen = Rcpp::wrap(npnDegenerate(input));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getMatNPN1S
+arma::mat getMatNPN1S(arma::mat input);
+RcppExport SEXP _covcpd_getMatNPN1S(SEXP inputSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat >::type input(inputSEXP);
+    rcpp_result_gen = Rcpp::wrap(getMatNPN1S(input));
+    return rcpp_result_gen;
+END_RCPP
+}
+// testCov_skip
+List testCov_skip(arma::mat Sx, arma::mat Vx, int n1, arma::uvec dx, arma::mat Yraw);
+RcppExport SEXP _covcpd_testCov_skip(SEXP SxSEXP, SEXP VxSEXP, SEXP n1SEXP, SEXP dxSEXP, SEXP YrawSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat >::type Sx(SxSEXP);
+    Rcpp::traits::input_parameter< arma::mat >::type Vx(VxSEXP);
+    Rcpp::traits::input_parameter< int >::type n1(n1SEXP);
+    Rcpp::traits::input_parameter< arma::uvec >::type dx(dxSEXP);
+    Rcpp::traits::input_parameter< arma::mat >::type Yraw(YrawSEXP);
+    rcpp_result_gen = Rcpp::wrap(testCov_skip(Sx, Vx, n1, dx, Yraw));
+    return rcpp_result_gen;
+END_RCPP
+}
+// CLXPermHierNPN1S
+arma::mat CLXPermHierNPN1S(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband, arma::umat perms, arma::uvec permindex);
+RcppExport SEXP _covcpd_CLXPermHierNPN1S(SEXP XSEXP, SEXP searchxSEXP, SEXP startSEXP, SEXP nt2SEXP, SEXP minbandSEXP, SEXP permsSEXP, SEXP permindexSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -135,7 +183,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type minband(minbandSEXP);
     Rcpp::traits::input_parameter< arma::umat >::type perms(permsSEXP);
     Rcpp::traits::input_parameter< arma::uvec >::type permindex(permindexSEXP);
-    rcpp_result_gen = Rcpp::wrap(CLXPermHierGiven(X, searchx, start, nt2, minband, perms, permindex));
+    rcpp_result_gen = Rcpp::wrap(CLXPermHierNPN1S(X, searchx, start, nt2, minband, perms, permindex));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -149,8 +197,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_covcpd_CLXPermHier", (DL_FUNC) &_covcpd_CLXPermHier, 6},
     {"_covcpd_myQnorm", (DL_FUNC) &_covcpd_myQnorm, 1},
     {"_covcpd_getMatNPN", (DL_FUNC) &_covcpd_getMatNPN, 2},
+    {"_covcpd_clxParts", (DL_FUNC) &_covcpd_clxParts, 1},
     {"_covcpd_drawPerms", (DL_FUNC) &_covcpd_drawPerms, 2},
-    {"_covcpd_CLXPermHierGiven", (DL_FUNC) &_covcpd_CLXPermHierGiven, 7},
+    {"_covcpd_npnDegenerate", (DL_FUNC) &_covcpd_npnDegenerate, 1},
+    {"_covcpd_getMatNPN1S", (DL_FUNC) &_covcpd_getMatNPN1S, 1},
+    {"_covcpd_testCov_skip", (DL_FUNC) &_covcpd_testCov_skip, 5},
+    {"_covcpd_CLXPermHierNPN1S", (DL_FUNC) &_covcpd_CLXPermHierNPN1S, 7},
     {NULL, NULL, 0}
 };
 

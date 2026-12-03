@@ -116,12 +116,12 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
           pt2   = 1
           pgums = NULL
           mns = NULL
+          X1 <- as.matrix(t(X[,start.p:t1]))
+          d1 <- npnDegenerate(X1)               # genes constant within segment 1 (their pairs are skipped)
+          P1 <- clxParts(getMatNPN1S(X1))       # segment 1 is the same for every end point: transformed once
           for(tt in 1:length(t2seq)){
-            X1 <- as.matrix(t(X[,start.p:t1]))
             X2 <- as.matrix(t(X[,(t1+1):t2seq[tt]]))  
-            X1 = getMatNPN(X1, nrow(X1))
-            X2 = getMatNPN(X2, nrow(X2))
-            stat0 = testCov_cpp(X=X1,Y=X2)
+            stat0 = testCov_skip(P1$S, P1$V, P1$n, d1, X2)
             nr = max(nrow(X1),nrow(X2))/min(nrow(X1),nrow(X2))
             
             tmpdt = data.frame(nratio = nr, n1n2 = nrow(X1)+ nrow(X2))
@@ -158,12 +158,12 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
               pt2   = 1
               pgums = NULL
               mns = NULL
+              X1 <- as.matrix(t(X[,start.p:t1]))
+              d1 <- npnDegenerate(X1)               # genes constant within segment 1 (their pairs are skipped)
+              P1 <- clxParts(getMatNPN1S(X1))       # segment 1 is the same for every end point: transformed once
               for(tt in 1:length(t2seq)){
-                X1 <- as.matrix(t(X[,start.p:t1]))
                 X2 <- as.matrix(t(X[,(t1+1):t2seq[tt]]))   
-                X1 = getMatNPN(X1, nrow(X1))
-                X2 = getMatNPN(X2, nrow(X2))
-                stat0 = testCov_cpp(X=X1,Y=X2)
+                stat0 = testCov_skip(P1$S, P1$V, P1$n, d1, X2)
                 nr = max(nrow(X1),nrow(X2))/min(nrow(X1),nrow(X2))
                 
                 tmpdt = data.frame(nratio = nr, n1n2 = nrow(X1)+ nrow(X2))

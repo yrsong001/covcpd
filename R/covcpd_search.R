@@ -8,7 +8,7 @@
   if (ncores > 1L && .Platform$OS.type != "windows" && nperm >= ncores){
     idx <- parallel::splitIndices(nperm, ncores)
     res <- parallel::mclapply(idx, function(ii){
-      CLXPermHierGiven(X, searchx, start, nt2, minband, perms[, ii, drop = FALSE], ii - 1L)
+      CLXPermHierNPN1S(X, searchx, start, nt2, minband, perms[, ii, drop = FALSE], ii - 1L)
     }, mc.cores = ncores, mc.set.seed = FALSE, mc.preschedule = FALSE)
     # a worker that errors returns a try-error; one that is killed returns NULL
     bad <- vapply(res, function(r) is.null(r) || inherits(r, "try-error"), logical(1))
@@ -21,6 +21,6 @@
     if (nrow(out) != nperm * length(searchx) * (nt2 + 1L)) stop("covcpd permutations: incomplete result (", nrow(out), " rows)")
     out
   } else {
-    CLXPermHierGiven(X, searchx, start, nt2, minband, perms, seq_len(nperm) - 1L)
+    CLXPermHierNPN1S(X, searchx, start, nt2, minband, perms, seq_len(nperm) - 1L)
   }
 }

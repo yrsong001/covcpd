@@ -220,9 +220,37 @@ arma::mat getMatNPN(arma::mat input, int N)
 // =====================================================================
 // Revised covcpd (internal functions, called from R/covcpd_search.R).
 //  - The same transform (getMatNPN) is applied to every segment, both in the search and in every permuted segment.
+//  - A gene whose integer-truncated values are all equal within a segment carries no covariance information there:
+//    every gene pair involving it is left out of the maximum. So is a pair whose variance estimate V is ~0 in a
+//    segment (inputs are standardized, so V is O(1) for an informative pair; 1e-8 separates rounding from information).
 //  - Permutations are drawn up front (drawPerms), so they can be evaluated in blocks on several cores with the same
 //    result as on one core.
 // =====================================================================
+
+// per-sample pieces (S, V) of the Cai-Liu-Xia statistic, with the same Armadillo expressions as testCov_cpp
+static void clx_parts(const arma::mat& X, arma::mat& S, arma::mat& V){
+  int p = X.n_cols, n = X.n_rows;
+  arma::mat xa(n, p);
+  arma::vec cm;
+  cm = arma_colMeans(X);
+  for (int i=0; i < n; i++){
+    xa.row(i) = X.row(i) - cm.t();
+  }
+  // cov(X) == (xa.t()*xa) / (n-1); the product is formed once and reused for V
+  const arma::mat G = xa.t() * xa;
+  const arma::mat C = G / double(n-1);
+  S = C*(n-1)/n;
+  const arma::mat B  = pow(xa,2);
+  const arma::mat Bt = B.t();
+  V = (Bt * B / n) - (G % S * 2/n) + pow(S,2);
+}
+
+// [[Rcpp::export]]
+List clxParts(arma::mat X){
+  arma::mat S, V;
+  clx_parts(X, S, V);
+  return List::create(_["S"] = S, _["V"] = V, _["n"] = (int) X.n_rows);
+}
 
 // n x nperm matrix of 0-based row permutations
 // [[Rcpp::export]]
@@ -236,27 +264,70 @@ arma::umat drawPerms(unsigned int n, unsigned int nperm){
   return P;
 }
 
-// permutation statistics for the permutations given in perms (columns: statistic, t1, permutation index, end point);
-// each permuted segment is transformed with getMatNPN before the statistic, as the search transforms each segment
+// 1 for a column whose integer-truncated values are all equal, else 0
+static arma::uvec npn_degenerate(const arma::mat& input){
+  arma::uvec d(input.n_cols, fill::zeros);
+  for (unsigned int c = 0; c < input.n_cols; c++){
+    int v0 = (int) input(0, c); bool same = true;
+    for (unsigned int i = 1; i < input.n_rows && same; i++) same = ((int) input(i, c) == v0);
+    d(c) = same ? 1u : 0u;
+  }
+  return d;
+}
+
+// transform; degenerate columns are returned as 0 (their pairs are skipped, so the value is unused)
+static arma::mat npn1s_transform(const arma::mat& input, arma::uvec& deg){
+  deg = npn_degenerate(input);
+  arma::mat Z = getMatNPN(input, (int) input.n_rows);
+  for (unsigned int c = 0; c < Z.n_cols; c++) if (deg(c) || !Z.col(c).is_finite()) { Z.col(c).zeros(); deg(c) = 1u; }
+  return Z;
+}
+
+// maximum over gene pairs, leaving out pairs with a degenerate gene in either segment and pairs with V < 1e-8 in either
+// segment (e.g. a gene that truncates to two values split exactly in half: x^2 is then constant and V is 0)
+static double clx_max_skip(const arma::mat& Sx, const arma::mat& Vx, int n1, const arma::mat& Sy, const arma::mat& Vy, int n2,
+                           const arma::uvec& dx, const arma::uvec& dy){
+  arma::mat M = pow((Sx - Sy), 2) / (Vx/n1 + Vy/n2);
+  M.elem(arma::find(Vx < 1e-8 || Vy < 1e-8)).zeros();
+  for (unsigned int c = 0; c < M.n_cols; c++) if (dx(c) || dy(c)) { M.col(c).zeros(); M.row(c).zeros(); }
+  M.elem(arma::find_nonfinite(M)).zeros();
+  return M.max();
+}
+
 // [[Rcpp::export]]
-arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband,
+arma::uvec npnDegenerate(arma::mat input){ return npn_degenerate(input); }
+
+// [[Rcpp::export]]
+arma::mat getMatNPN1S(arma::mat input){ arma::uvec d; return npn1s_transform(input, d); }
+
+// search statistic: segment 1 pieces (from the transformed segment) and its degenerate mask; segment 2 untransformed
+// [[Rcpp::export]]
+List testCov_skip(arma::mat Sx, arma::mat Vx, int n1, arma::uvec dx, arma::mat Yraw){
+  arma::uvec dy; arma::mat Y = npn1s_transform(Yraw, dy); arma::mat Sy, Vy; clx_parts(Y, Sy, Vy);
+  return List::create(_["CLX"] = clx_max_skip(Sx, Vx, n1, Sy, Vy, (int) Y.n_rows, dx, dy), _["pvalue"] = NA_REAL);
+}
+
+// permutation statistics on the calibration grid: for each permutation j and split t1 in searchx, segment 1 = rows
+// 1..t1 of the permuted matrix and segment 2 = the next rows up to nt2 + 1 equally spaced end points
+// columns: statistic, t1, permutation index, end point
+// [[Rcpp::export]]
+arma::mat CLXPermHierNPN1S(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband,
                            arma::umat perms, arma::uvec permindex){
   unsigned int nperm = perms.n_cols;
-  arma::mat Xperm, X1, X2, statmat(nperm*searchx.size()*(nt2+1), 4, fill::zeros);
-  List stat_perm;
-  unsigned int t1, t2;
+  arma::mat Xperm, X1, X2, S1, V1, S2, V2; arma::uvec d1, d2;
+  arma::mat statmat(nperm*searchx.size()*(nt2+1), 4, fill::zeros);
+  unsigned int t1, t2; int n1;
   for(unsigned int j=0; j < nperm; j++){
     Xperm = X.rows(perms.col(j));
     for (unsigned int i =0; i < searchx.size(); i++){
       t1 = searchx(i) - 1;
+      X1 = npn1s_transform(Xperm.rows(0 , t1 - start + 1), d1); clx_parts(X1, S1, V1); n1 = X1.n_rows;
       for(unsigned int s=0; s < nt2 + 1; s++){
         t2 = t1 + minband + std::max((int) round((X.n_rows + start - t1 - minband )/nt2), 2) * s;
         if(t2 > X.n_rows-1){ t2 = X.n_rows-1; };
         const unsigned int r = s + i*(nt2+1) + j*searchx.size()*(nt2+1);
-        X1 = Xperm.rows(0 , t1 - start + 1); X1 = getMatNPN(X1, X1.n_rows);
-        X2 = Xperm.rows(t1 - start + 2 , t2 - start + 1); X2 = getMatNPN(X2, X2.n_rows);
-        stat_perm = testCov_cpp(X1, X2);
-        statmat(r,0) = stat_perm[1];
+        X2 = npn1s_transform(Xperm.rows(t1 - start + 2 , t2 - start + 1), d2); clx_parts(X2, S2, V2);
+        statmat(r,0) = clx_max_skip(S1, V1, n1, S2, V2, (int) X2.n_rows, d1, d2);
         statmat(r,1) = t1+1; statmat(r,2) = permindex(j); statmat(r,3) = t2 + 1;
       }
     }
