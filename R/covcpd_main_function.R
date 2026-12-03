@@ -67,7 +67,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
   dtx1$n1n2sq = (dtx1$n1n2)^2
   
   lm1 = lm(mu ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
-  lm2 = lm(beta ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)
+  lm2 = lm(log(beta) ~ nratio + nratio2 + n1n2 + n1n2sq, data = dtx1)   # log scale: the predicted scale stays positive
   
   
   # ~~~~~~~~~~~~~~~ 2. learn p-threshold
@@ -83,7 +83,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
   newdt$nratio2 = newdt$nratio^2
   newdt$n1n2sq = (newdt$n1n2)^2
   est_mu = predict(lm1, newdata = newdt)
-  est_beta = predict(lm2, newdata = newdt)
+  est_beta = exp(predict(lm2, newdata = newdt))
   
   learnp.perm$pgum = 1- evd::pgumbel(learnp.perm$V1, loc = est_mu, scale = est_beta)
   learnp_acrosst2 = aggregate(learnp.perm$pgum, list(t1 = learnp.perm$V2, permindex = learnp.perm$V3), min)
@@ -129,7 +129,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
             tmpdt$nratio2 = tmpdt$nratio^2
             tmpdt$n1n2sq = (tmpdt$n1n2)^2
             est_mu_tmp = predict(lm1, newdata = tmpdt)
-            est_beta_tmp = predict(lm2, newdata = tmpdt)
+            est_beta_tmp = exp(predict(lm2, newdata = tmpdt))
             pgum = 1- evd::pgumbel(stat0$CLX, loc = est_mu_tmp, scale = est_beta_tmp)
             pgums = rbind(pgums, c(pgum, stat0$pvalue, t2seq[tt]))
             mns = rbind(mns, c( stat0$CLX, est_mu_tmp))
@@ -171,7 +171,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
                 tmpdt$nratio2 = tmpdt$nratio^2
                 tmpdt$n1n2sq = (tmpdt$n1n2)^2
                 est_mu_tmp = predict(lm1, newdata = tmpdt)
-                est_beta_tmp = predict(lm2, newdata = tmpdt)
+                est_beta_tmp = exp(predict(lm2, newdata = tmpdt))
                 pgum = 1- evd::pgumbel(stat0$CLX, loc = est_mu_tmp, scale = est_beta_tmp)
                 pgums = rbind(pgums, c(pgum, stat0$pvalue, t2seq[tt]))
                 mns = rbind(mns, c( stat0$CLX, est_mu_tmp))
