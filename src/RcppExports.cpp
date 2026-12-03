@@ -110,6 +110,35 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// drawPerms
+arma::umat drawPerms(unsigned int n, unsigned int nperm);
+RcppExport SEXP _covcpd_drawPerms(SEXP nSEXP, SEXP npermSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< unsigned int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< unsigned int >::type nperm(npermSEXP);
+    rcpp_result_gen = Rcpp::wrap(drawPerms(n, nperm));
+    return rcpp_result_gen;
+END_RCPP
+}
+// CLXPermHierGiven
+arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband, arma::umat perms, arma::uvec permindex);
+RcppExport SEXP _covcpd_CLXPermHierGiven(SEXP XSEXP, SEXP searchxSEXP, SEXP startSEXP, SEXP nt2SEXP, SEXP minbandSEXP, SEXP permsSEXP, SEXP permindexSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat >::type X(XSEXP);
+    Rcpp::traits::input_parameter< arma::vec >::type searchx(searchxSEXP);
+    Rcpp::traits::input_parameter< int >::type start(startSEXP);
+    Rcpp::traits::input_parameter< unsigned int >::type nt2(nt2SEXP);
+    Rcpp::traits::input_parameter< int >::type minband(minbandSEXP);
+    Rcpp::traits::input_parameter< arma::umat >::type perms(permsSEXP);
+    Rcpp::traits::input_parameter< arma::uvec >::type permindex(permindexSEXP);
+    rcpp_result_gen = Rcpp::wrap(CLXPermHierGiven(X, searchx, start, nt2, minband, perms, permindex));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_covcpd_arma_rowMeans", (DL_FUNC) &_covcpd_arma_rowMeans, 1},
@@ -120,6 +149,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_covcpd_CLXPermHier", (DL_FUNC) &_covcpd_CLXPermHier, 6},
     {"_covcpd_myQnorm", (DL_FUNC) &_covcpd_myQnorm, 1},
     {"_covcpd_getMatNPN", (DL_FUNC) &_covcpd_getMatNPN, 2},
+    {"_covcpd_drawPerms", (DL_FUNC) &_covcpd_drawPerms, 2},
+    {"_covcpd_CLXPermHierGiven", (DL_FUNC) &_covcpd_CLXPermHierGiven, 7},
     {NULL, NULL, 0}
 };
 

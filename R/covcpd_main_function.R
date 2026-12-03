@@ -7,6 +7,8 @@
 #' @param maxseg the maximum number of segments
 #' @param verbose logical, whether to print out processing information. Default is TRUE.
 #' @param search_by the number of cells between two consecutive candidate change points.
+#' @param ncores number of worker processes for the permutations (forked; 1 on Windows). The result does not depend on
+#'   ncores.
 #' @return cps: the estimated change points location.
 #'         cps_order: the estimated change points location ordered by the order they were detected.
 #'         pvals: the p-values for the detected cps
@@ -16,7 +18,7 @@
 #' @export
 
 covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL, 
-                   verbose = T, search_by = NULL){
+                   verbose = T, search_by = NULL, ncores = 1L){
   n <- ncol(X)
   cp.1o = cp.1 <- c(1,n) # NULL SET FOR START
   pvec = NULL
@@ -51,7 +53,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
   searchx = unique(c(round(n/(1+nr)), n - round(n/(1+nr))))
   searchx = searchx[order(searchx)]
   
-  learngum.perm = CLXPermHier(t(X), searchx = searchx, start = 1,nt2 = 4, minband = k, nperm = nperm)
+  learngum.perm = .perm_stats(t(X), searchx = searchx, start = 1, nt2 = 4, minband = k, nperm = nperm, ncores = ncores)
   learngum.perm = as.data.frame(learngum.perm) 
   learngum.perm$nratio = pmax(learngum.perm$V2, learngum.perm$V4-learngum.perm$V2)/pmin(learngum.perm$V2, learngum.perm$V4 - learngum.perm$V2)
   
@@ -73,7 +75,7 @@ covcpd <- function(X, nperm = 500, siglvl = 0.05, k=30, maxseg = NULL,
     message("Start learning type-I error threshold by permutation... \n")
   } 
   searchx = seq(k,(n-1 - k), by = search_by)
-  learnp.perm = CLXPermHier(t(X), searchx = searchx, start = 1,nt2 = 4, minband = k, nperm = nperm)
+  learnp.perm = .perm_stats(t(X), searchx = searchx, start = 1, nt2 = 4, minband = k, nperm = nperm, ncores = ncores)
   learnp.perm = as.data.frame(learnp.perm)
   learnp.perm$nratio = pmax(learnp.perm$V2, learnp.perm$V4-learnp.perm$V2)/pmin(learnp.perm$V2, learnp.perm$V4 - learnp.perm$V2)
   newdt = data.frame(nratio = learnp.perm$nratio, n1n2 = learnp.perm$V4)

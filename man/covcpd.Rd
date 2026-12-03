@@ -11,7 +11,8 @@ covcpd(
   k = 30,
   maxseg = NULL,
   verbose = T,
-  search_by = NULL
+  search_by = NULL,
+  ncores = 1L
 )
 }
 \arguments{
@@ -28,6 +29,9 @@ covcpd(
 \item{verbose}{logical, whether to print out processing information. Default is TRUE.}
 
 \item{search_by}{the number of cells between two consecutive candidate change points.}
+
+\item{ncores}{number of worker processes for the permutations (forked; 1 on Windows). The result does not depend on
+ncores.}
 }
 \value{
 cps: the estimated change points location.

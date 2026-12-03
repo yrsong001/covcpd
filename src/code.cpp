@@ -217,3 +217,48 @@ arma::mat getMatNPN(arma::mat input, int N)
   return input;
 }
 
+// =====================================================================
+// Revised covcpd (internal functions, called from R/covcpd_search.R).
+//  - Permutations are drawn up front (drawPerms), so they can be evaluated in blocks on several cores with the same
+//    result as on one core.
+// =====================================================================
+
+// n x nperm matrix of 0-based row permutations
+// [[Rcpp::export]]
+arma::umat drawPerms(unsigned int n, unsigned int nperm){
+  arma::umat P(n, nperm);
+  arma::uvec permv;
+  for(unsigned int j=0; j < nperm; j++){
+    permv = randperm(n);
+    P.col(j) = permv;
+  }
+  return P;
+}
+
+// permutation statistics for the permutations given in perms (columns: statistic, t1, permutation index, end point);
+// the same statistics and row layout as CLXPermHier, which draws the permutations itself
+// [[Rcpp::export]]
+arma::mat CLXPermHierGiven(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband,
+                           arma::umat perms, arma::uvec permindex){
+  unsigned int nperm = perms.n_cols;
+  arma::mat Xperm, X1, X2, statmat(nperm*searchx.size()*(nt2+1), 4, fill::zeros);
+  List stat_perm;
+  unsigned int t1, t2;
+  for(unsigned int j=0; j < nperm; j++){
+    Xperm = X.rows(perms.col(j));
+    for (unsigned int i =0; i < searchx.size(); i++){
+      t1 = searchx(i) - 1;
+      for(unsigned int s=0; s < nt2 + 1; s++){
+        t2 = t1 + minband + std::max((int) round((X.n_rows + start - t1 - minband )/nt2), 2) * s;
+        if(t2 > X.n_rows-1){ t2 = X.n_rows-1; };
+        const unsigned int r = s + i*(nt2+1) + j*searchx.size()*(nt2+1);
+        X1 = Xperm.rows(0 , t1 - start + 1);
+        X2 = Xperm.rows(t1 - start + 2 , t2 - start + 1);
+        stat_perm = testCov_cpp(X1, X2);
+        statmat(r,0) = stat_perm[1];
+        statmat(r,1) = t1+1; statmat(r,2) = permindex(j); statmat(r,3) = t2 + 1;
+      }
+    }
+  }
+  return statmat;
+}

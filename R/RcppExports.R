@@ -63,3 +63,11 @@ getMatNPN <- function(input, N) {
     .Call(`_covcpd_getMatNPN`, input, N)
 }
 
+drawPerms <- function(n, nperm) {
+    .Call(`_covcpd_drawPerms`, n, nperm)
+}
+
+CLXPermHierGiven <- function(X, searchx, start, nt2, minband, perms, permindex) {
+    .Call(`_covcpd_CLXPermHierGiven`, X, searchx, start, nt2, minband, perms, permindex)
+}
+

@@ -19,6 +19,7 @@ LinkingTo:
     RcppArmadillo
 Imports:
     Rcpp,
+    parallel,
     stats,
     evd,
     mvtnorm,

@@ -48,6 +48,7 @@ number of cells per segment. `maxseg` is the user-defined maximum number
 segments for the dataset. `search_by` is the number of cells/points
 apart set per candidate point. `siglvl` significance level. `nperm`
 number of permutations when learning the Gumbel distribution parameters.
+`ncores` number of cores for the permutations (the result does not depend on it).
 
 <!--The following example will take around 4 mins.-->
 ```{r eval=FALSE}
