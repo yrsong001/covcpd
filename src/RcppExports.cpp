@@ -71,22 +71,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// CLXPermHier
-arma::mat CLXPermHier(arma::mat X, arma::vec searchx, int start, unsigned int nt2, int minband, unsigned int nperm);
-RcppExport SEXP _covcpd_CLXPermHier(SEXP XSEXP, SEXP searchxSEXP, SEXP startSEXP, SEXP nt2SEXP, SEXP minbandSEXP, SEXP npermSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::mat >::type X(XSEXP);
-    Rcpp::traits::input_parameter< arma::vec >::type searchx(searchxSEXP);
-    Rcpp::traits::input_parameter< int >::type start(startSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type nt2(nt2SEXP);
-    Rcpp::traits::input_parameter< int >::type minband(minbandSEXP);
-    Rcpp::traits::input_parameter< unsigned int >::type nperm(npermSEXP);
-    rcpp_result_gen = Rcpp::wrap(CLXPermHier(X, searchx, start, nt2, minband, nperm));
-    return rcpp_result_gen;
-END_RCPP
-}
 // myQnorm
 double myQnorm(double mp);
 RcppExport SEXP _covcpd_myQnorm(SEXP mpSEXP) {
@@ -194,7 +178,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_covcpd_testCov_cpp", (DL_FUNC) &_covcpd_testCov_cpp, 3},
     {"_covcpd_CLXstatPerm", (DL_FUNC) &_covcpd_CLXstatPerm, 4},
     {"_covcpd_calc_ranks", (DL_FUNC) &_covcpd_calc_ranks, 1},
-    {"_covcpd_CLXPermHier", (DL_FUNC) &_covcpd_CLXPermHier, 6},
     {"_covcpd_myQnorm", (DL_FUNC) &_covcpd_myQnorm, 1},
     {"_covcpd_getMatNPN", (DL_FUNC) &_covcpd_getMatNPN, 2},
     {"_covcpd_clxParts", (DL_FUNC) &_covcpd_clxParts, 1},

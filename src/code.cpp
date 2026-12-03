@@ -128,59 +128,6 @@ arma::uvec calc_ranks(const arma::vec& da_ta) {
   return (arma::sort_index(arma::sort_index(da_ta)) + 1);
 }  // end calc_ranks
 
-
-//' Hierarchical Permutation to learn data-specific Gumbel distribution parameters
-//'
-//' @param X: samples by covariates (genes)
-//' @param searchx: candidate change point locations that will be tested.
-//' @param start: the start location of the current segment
-//' @param nperm: number of permutations
-//' @param nt2: number of varied segment 2. Default is 4, which means we fix the length of segment 1 and vary the length of segment 2 for 4 times. The lengths for the varied segment 2s are equally spaced.
-//' @param minband: minimum bandwidth of a segment. Default is 20.
-//' @export
-// [[Rcpp::export]]
-arma::mat CLXPermHier(arma::mat X, arma::vec searchx, int start,unsigned int nt2 = 4, int minband = 20, unsigned int nperm = 100){
-  arma::mat Xperm = X;
-  arma::mat X1, X2, statmat(nperm*searchx.size()*(nt2+1), 4, fill::zeros);
-  List stat_perm;
-  arma::uvec permv;
-  unsigned int t1, t2;
-  // X should be cells by genes
-  // first permute the matrix
-  for(unsigned int j=0; j < nperm; j++){
-    permv = randperm(X.n_rows);
-    Xperm = X.rows(permv);
-    for (unsigned int i =0; i < searchx.size(); i++){
-      t1 = searchx(i) - 1;
-      for(unsigned int s=0; s < nt2 + 1; s++){
-        t2 = t1 + minband + std::max((int) round((X.n_rows + start - t1 - minband )/nt2), 2) * s;
-        if(t2 > X.n_rows-1){
-          t2 = X.n_rows-1;
-        };
-        X1 = Xperm.rows(0 , t1 - start + 1);
-        X2 = Xperm.rows(t1 - start + 2 , t2 - start + 1);
-        stat_perm = testCov_cpp(X1, X2);
-        statmat(s + i*(nt2+1) + j*searchx.size()*(nt2+1),0) = stat_perm[1]; // return the CLX statistic
-        statmat(s + i*(nt2+1) + j*searchx.size()*(nt2+1),1) = t1+1;
-        statmat(s + i*(nt2+1) + j*searchx.size()*(nt2+1),2) = j;
-        statmat(s + i*(nt2+1) + j*searchx.size()*(nt2+1),3) = t2 + 1;
-        // std::cout << j << i << s <<"\t"<< t2<< std::endl;
-      } // end s
-    } // end i
-  } // end j
-
-  // return List::create(
-  //   _["permv"] = permv,
-  //   _["xperm"] = Xperm,
-  //   _["t1"] = t1,
-  //   _["X1"] = X1,
-  //   _["X2"] = X2,
-  //   _["statperm"] = stat_perm,
-  //   _["statmat"] = statmat
-  // );
-  return statmat;
-}
-
 // [[Rcpp::export]]
 double myQnorm(double mp){
   double out = R::qnorm5(mp, 0.0, 1.0, 1, 0);

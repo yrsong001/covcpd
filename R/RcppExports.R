@@ -42,19 +42,6 @@ calc_ranks <- function(da_ta) {
     .Call(`_covcpd_calc_ranks`, da_ta)
 }
 
-#' Hierarchical Permutation to learn data-specific Gumbel distribution parameters
-#'
-#' @param X: samples by covariates (genes)
-#' @param searchx: candidate change point locations that will be tested.
-#' @param start: the start location of the current segment
-#' @param nperm: number of permutations
-#' @param nt2: number of varied segment 2. Default is 4, which means we fix the length of segment 1 and vary the length of segment 2 for 4 times. The lengths for the varied segment 2s are equally spaced.
-#' @param minband: minimum bandwidth of a segment. Default is 20.
-#' @export
-CLXPermHier <- function(X, searchx, start, nt2 = 4L, minband = 20L, nperm = 100L) {
-    .Call(`_covcpd_CLXPermHier`, X, searchx, start, nt2, minband, nperm)
-}
-
 myQnorm <- function(mp) {
     .Call(`_covcpd_myQnorm`, mp)
 }
