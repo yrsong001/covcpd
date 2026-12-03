@@ -283,11 +283,17 @@ static arma::mat npn1s_transform(const arma::mat& input, arma::uvec& deg){
   return Z;
 }
 
+// The exponent of the squared difference below is read at run time, so the square is always computed by pow(), as in the
+// build that produced the published results. With a constant 2 the compiler may inline x*x instead, which can differ
+// from pow(x, 2) in the last bit.
+static volatile double clx_pow2 = 2.0;
+
 // maximum over gene pairs, leaving out pairs with a degenerate gene in either segment and pairs with V < 1e-8 in either
 // segment (e.g. a gene that truncates to two values split exactly in half: x^2 is then constant and V is 0)
 static double clx_max_skip(const arma::mat& Sx, const arma::mat& Vx, int n1, const arma::mat& Sy, const arma::mat& Vy, int n2,
                            const arma::uvec& dx, const arma::uvec& dy){
-  arma::mat M = pow((Sx - Sy), 2) / (Vx/n1 + Vy/n2);
+  const double two = clx_pow2;
+  arma::mat M = pow((Sx - Sy), two) / (Vx/n1 + Vy/n2);
   M.elem(arma::find(Vx < 1e-8 || Vy < 1e-8)).zeros();
   for (unsigned int c = 0; c < M.n_cols; c++) if (dx(c) || dy(c)) { M.col(c).zeros(); M.row(c).zeros(); }
   M.elem(arma::find_nonfinite(M)).zeros();
