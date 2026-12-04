@@ -2,37 +2,38 @@
 #'
 #' covcpd looks for changes in gene-gene covariance, but a change in mean expression alone can also look like a
 #' covariance change. We recommend removing mean changes first: find mean change points with any method (for example
-#' `ecp::e.divisive()`), pass the resulting segments to this function, and run [covcpd()] on its output.
+#' `ecp::e.divisive()`); the change points split the cells into blocks. Pass the blocks to this function and run
+#' [covcpd()] on its output.
 #'
-#' Within each segment, each gene's values are replaced by normal scores of their ranks (ties broken at random),
+#' Within each block, each gene's values are replaced by normal scores of their ranks (ties broken at random),
 #' scaled to mean 0 and standard deviation 1 and multiplied by 1e6 (covcpd truncates its input to integers, so the
-#' scaling keeps the scores distinct). A gene that is constant within a segment is set to 0 there; covcpd then leaves
-#' its gene pairs out in that segment.
+#' scaling keeps the scores distinct). A gene that is constant within a block is set to 0 there; covcpd then leaves
+#' its gene pairs out wherever it is constant.
 #'
 #' @param X matrix, genes by cells, cells ordered by pseudotime (the same matrix you would give to [covcpd()]).
-#' @param segments the segment of each cell: a vector of labels of length `ncol(X)` (cells with the same label form
-#'   one segment), or the change point locations as returned in `ecp::e.divisive()$estimates` (segment starts,
+#' @param blocks the block of each cell: a vector of labels of length `ncol(X)` (cells with the same label form
+#'   one block), or the change point locations as returned in `ecp::e.divisive()$estimates` (block starts,
 #'   ending with `ncol(X) + 1`).
 #' @param seed if not NULL, `set.seed(seed)` is called first, so the random tie-breaking can be reproduced.
 #' @return a matrix of the same size as X, ready for [covcpd()].
 #' @examples
 #' \dontrun{
 #' # X: genes by cells, cells ordered by pseudotime
-#' seg <- ecp::e.divisive(t(X), alpha = 1)$estimates   # any mean change-point method can be used here
-#' Xc  <- center_segments(X, seg, seed = 1)
+#' cp <- ecp::e.divisive(t(X), alpha = 1)$estimates   # any mean change-point method can be used here
+#' Xc <- center_block(X, cp, seed = 1)
 #' set.seed(2)
 #' res <- covcpd(Xc, k = 30, nperm = 500)
 #' res$cps
 #' }
 #' @export
-center_segments <- function(X, segments, seed = NULL){
+center_block <- function(X, blocks, seed = NULL){
   X <- as.matrix(X)
   if (!is.numeric(X) || anyNA(X)) stop("X must be a numeric matrix (genes by cells) without missing values")
   n <- ncol(X)
-  if (length(segments) != n){   # change point locations: segment starts, ending with n + 1
-    cp <- sort(unique(c(1, segments, n + 1)))
-    if (any(cp < 1 | cp > n + 1 | cp != round(cp))) stop("segments: give one label per cell, or change point locations in 1..ncol(X) + 1")
-    segments <- findInterval(seq_len(n), cp)
+  if (length(blocks) != n){   # change point locations: block starts, ending with n + 1
+    cp <- sort(unique(c(1, blocks, n + 1)))
+    if (any(cp < 1 | cp > n + 1 | cp != round(cp))) stop("blocks: give one label per cell, or change point locations in 1..ncol(X) + 1")
+    blocks <- findInterval(seq_len(n), cp)
   }
   score <- function(x){
     if (all(x == x[1])) return(0 * x)
@@ -41,8 +42,8 @@ center_segments <- function(X, segments, seed = NULL){
   }
   if (!is.null(seed)) set.seed(seed)
   out <- X
-  for (g in unique(segments)){
-    cells <- which(segments == g)
+  for (g in unique(blocks)){
+    cells <- which(blocks == g)
     for (j in seq_len(nrow(X))) out[j, cells] <- score(X[j, cells])
   }
   out

@@ -16,7 +16,7 @@ covcpd(
 )
 }
 \arguments{
-\item{X}{matrix, genes by cells, cells ordered by pseudotime. Raw counts, or the output of \code{\link[=center_segments]{center_segments()}}.
+\item{X}{matrix, genes by cells, cells ordered by pseudotime. Raw counts, or the output of \code{\link[=center_block]{center_block()}}.
 Values are truncated to integers before ranking, so other non-count input should be scaled up first.}
 
 \item{nperm}{number of permutations}
@@ -56,5 +56,5 @@ continues within the new segments.
 }
 \details{
 A change in mean expression alone can also look like a covariance change. We recommend removing mean changes first
-with \code{\link[=center_segments]{center_segments()}}, using segments from any mean change-point method.
+with \code{\link[=center_block]{center_block()}}, using blocks from any mean change-point method.
 }

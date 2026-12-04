@@ -76,13 +76,13 @@ result$cps
 
 covcpd looks for changes in gene-gene covariance. A change in mean expression alone can also
 look like a covariance change, so we recommend removing mean changes before running covcpd:
-find mean change points with any method (for example `ecp::e.divisive`), re-score each gene
-within each segment with `center_segments()`, and run covcpd on the result. Any segmentation
-can be used.
+find mean change points with any method (for example `ecp::e.divisive`), which split the cells
+into blocks, re-score each gene within each block with `center_block()`, and run covcpd on the
+result. Any mean change-point method can be used.
 
 ``` r
-seg = ecp::e.divisive(y, alpha = 1)$estimates   # mean change points; any method can be used
-Xc = center_segments(t(y), seg, seed = 1)        # or give one segment label per cell
+cp = ecp::e.divisive(y, alpha = 1)$estimates    # mean change points; any method can be used
+Xc = center_block(t(y), cp, seed = 1)            # or give one block label per cell
 set.seed(2)
 result = covcpd(X = Xc, k=50, maxseg = 3, nperm = 1000)
 result$cps
