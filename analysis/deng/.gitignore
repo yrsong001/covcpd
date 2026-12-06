@@ -1,0 +1,7 @@
+raw/
+logs/
+results/
+figures/
+*.rds
+*_rebuilt.*
+deng_results.csv

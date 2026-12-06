@@ -88,5 +88,6 @@ result = covcpd(X = Xc, k=50, maxseg = 3, nperm = 1000)
 result$cps
 ```
 
-Simulation and Real data analysis R code of the original paper can be found at the R folder on
-github (written for the original version of covcpd).
+Code for the paper's analyses is in the `analysis` folder, one subfolder per analysis (`analysis/deng`:
+Deng et al. 2014). The code of the original paper is in `R/R_code_manuscript` (written for the original
+version of covcpd).
